@@ -147,7 +147,8 @@ fun ShareDashboardScreen(
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
                 color = NavyHeroScrim,
-                shadowElevation = 3.dp,
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Box(
@@ -156,7 +157,7 @@ fun ShareDashboardScreen(
                         .aspectRatio(16f / 9f)
                 ) {
                     LocalBannerImage(
-                        drawableRes = R.drawable.img_network_hero_1798611210535,
+                        drawableRes = R.drawable.img_network_gold_1798613787566,
                         contentDescription = strings.liveMonitorTitle,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -211,7 +212,7 @@ fun ShareDashboardScreen(
                             Text(
                                 text = "${strings.sessionData}: ${formatBytes(liveMonitor.sessionBytes)} • ${liveMonitor.networkType.raw}",
                                 style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMono),
-                                color = Color(0xFF9DF5D0)
+                                color = Color(0xFFF6DC84)
                             )
                         }
                     }

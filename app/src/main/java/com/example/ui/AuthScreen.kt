@@ -140,8 +140,9 @@ fun AuthScreen(
             // Hero artwork card
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
-                shadowElevation = 4.dp,
+                shadowElevation = 6.dp,
                 color = NavyHeroScrim,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Box(
@@ -150,7 +151,7 @@ fun AuthScreen(
                         .aspectRatio(16f / 9f)
                 ) {
                     LocalBannerImage(
-                        drawableRes = R.drawable.img_auth_banner_1798611211938,
+                        drawableRes = R.drawable.img_auth_gold_1798613787709,
                         contentDescription = strings.authHeadline,
                         modifier = Modifier.fillMaxSize()
                     )

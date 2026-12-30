@@ -103,7 +103,8 @@ fun WalletScreen(
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
                 color = NavyHeroScrim,
-                shadowElevation = 3.dp,
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Box(
@@ -112,7 +113,7 @@ fun WalletScreen(
                         .aspectRatio(16f / 9f)
                 ) {
                     LocalBannerImage(
-                        drawableRes = R.drawable.img_wallet_vault_1798611224979,
+                        drawableRes = R.drawable.img_wallet_gold_1798613789344,
                         contentDescription = strings.walletTitle,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -154,7 +155,7 @@ fun WalletScreen(
                             Text(
                                 text = strings.minWithdrawalNote,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = Color(0xFFB7E4F9)
+                                color = Color(0xFFEAD9A8)
                             )
                         }
                     }

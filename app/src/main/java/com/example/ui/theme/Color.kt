@@ -2,55 +2,38 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary Emerald Green palette
-val EmeraldPrimaryLight = Color(0xFF007A53)
-val EmeraldOnPrimaryLight = Color(0xFFFFFFFF)
-val EmeraldContainerLight = Color(0xFFB5F2D6)
-val EmeraldOnContainerLight = Color(0xFF002114)
+// Luxury Obsidian Black & Burnished Gold Palette
+val GoldPrimary = Color(0xFFE6C25A)
+val GoldBright = Color(0xFFF6DC84)
+val GoldDeep = Color(0xFFB8922E)
+val GoldOnPrimary = Color(0xFF1A1302)
+val GoldContainer = Color(0xFF2B220B)
+val GoldOnContainer = Color(0xFFF6DF96)
 
-val EmeraldPrimaryDark = Color(0xFF39E5A5)
-val EmeraldOnPrimaryDark = Color(0xFF003824)
-val EmeraldContainerDark = Color(0xFF005236)
-val EmeraldOnContainerDark = Color(0xFFB5F2D6)
+// Warm Champagne / Antique Bronze secondary accents
+val ChampagneSecondary = Color(0xFFD8C292)
+val ChampagneOnSecondary = Color(0xFF1A1408)
+val ChampagneContainer = Color(0xFF251F14)
+val ChampagneOnContainer = Color(0xFFECE0C4)
 
-// Secondary Ocean Blue palette
-val OceanSecondaryLight = Color(0xFF006494)
-val OceanOnSecondaryLight = Color(0xFFFFFFFF)
-val OceanContainerLight = Color(0xFFCBE6FF)
-val OceanOnContainerLight = Color(0xFF001E30)
+// Muted Amber-Gold tertiary
+val BronzeTertiary = Color(0xFFC99746)
 
-val OceanSecondaryDark = Color(0xFF7AD0FF)
-val OceanOnSecondaryDark = Color(0xFF00344F)
-val OceanContainerDark = Color(0xFF004B70)
-val OceanOnContainerDark = Color(0xFFCBE6FF)
+// Matte Obsidian Surfaces
+val ObsidianBackground = Color(0xFF070709)
+val ObsidianSurface = Color(0xFF111115)
+val ObsidianSurfaceVariant = Color(0xFF1A1A20)
+val ObsidianOnSurface = Color(0xFFF7F2E7)
+val ObsidianOnSurfaceVariant = Color(0xFFAFA693)
+val ObsidianOutline = Color(0xFF3E341D)
 
-// Tertiary Teal Accent
-val TealTertiaryLight = Color(0xFF006A6A)
-val TealTertiaryDark = Color(0xFF4FD8D8)
-
-// Crisp Ice-Slate Neutrals (Light)
-val BackgroundLight = Color(0xFFF3F8F6)
-val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceVariantLight = Color(0xFFE1ECE8)
-val OnSurfaceLight = Color(0xFF0B1F1B)
-val OnSurfaceVariantLight = Color(0xFF3E554F)
-val OutlineLight = Color(0xFFB6CAC3)
-
-// Deep Navy-Slate Neutrals (Dark)
-val BackgroundDark = Color(0xFF061520)
-val SurfaceDark = Color(0xFF0C2232)
-val SurfaceVariantDark = Color(0xFF133044)
-val OnSurfaceDark = Color(0xFFE6F4F1)
-val OnSurfaceVariantDark = Color(0xFF98B5B0)
-val OutlineDark = Color(0xFF28485C)
-
-// Semantic Status Tokens
-val StatusEmerald = Color(0xFF10B981)
-val StatusBlue = Color(0xFF0EA5E9)
-val StatusAmber = Color(0xFFF59E0B)
-val StatusAmberContainerLight = Color(0xFFFEF3C7)
-val StatusAmberContainerDark = Color(0xFF452E04)
-val StatusRed = Color(0xFFDC2626)
-val StatusRedContainerLight = Color(0xFFFEE2E2)
-val StatusRedContainerDark = Color(0xFF4A1111)
-val NavyHeroScrim = Color(0xFF051826)
+// Semantic Status Tokens harmonized with black & gold
+val StatusEmerald = Color(0xFFD9B44A)        // Active / Verified -> rich metallic gold
+val StatusBlue = Color(0xFFCBB682)           // Info / Processing -> warm champagne
+val StatusAmber = Color(0xFFF2B84B)          // Pending -> bright amber gold
+val StatusAmberContainerLight = Color(0xFF2C2109)
+val StatusAmberContainerDark = Color(0xFF2C2109)
+val StatusRed = Color(0xFFE05A5A)
+val StatusRedContainerLight = Color(0xFF361414)
+val StatusRedContainerDark = Color(0xFF361414)
+val NavyHeroScrim = Color(0xFF070709)

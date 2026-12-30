@@ -119,16 +119,16 @@ fun StatusBadge(
     modifier: Modifier = Modifier,
     leadingDot: Boolean = false
 ) {
-    val dark = isSystemInDarkTheme()
     val (container, content) = when (tone) {
         BadgeTone.EMERALD -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
         BadgeTone.BLUE -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        BadgeTone.AMBER -> (if (dark) StatusAmberContainerDark else StatusAmberContainerLight) to StatusAmber
-        BadgeTone.RED -> (if (dark) StatusRedContainerDark else StatusRedContainerLight) to StatusRed
+        BadgeTone.AMBER -> StatusAmberContainerDark to StatusAmber
+        BadgeTone.RED -> StatusRedContainerDark to StatusRed
     }
     Surface(
         color = container,
         shape = RoundedCornerShape(50),
+        border = BorderStroke(0.8.dp, content.copy(alpha = 0.28f)),
         modifier = modifier
     ) {
         Row(
@@ -172,7 +172,7 @@ fun MetricStatCard(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
