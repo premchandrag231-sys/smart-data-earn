@@ -1,0 +1,6 @@
+{
+  "name": "Smart Data Earn",
+  "description": "Voluntary internet bandwidth monitoring, transparent rate estimation, wallet, referrals, and admin dashboard with Firebase Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

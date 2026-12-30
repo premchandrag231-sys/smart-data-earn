@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, consent state, monitoring telemetry, and admin-verified financial balances.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID owning this profile." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "Verified Google account email." },
+        "phoneNumber": { "type": "string", "description": "Optional user-provided mobile number." },
+        "phoneVerified": { "type": "boolean", "description": "Server/admin-verified OTP status." },
+        "referralCode": { "type": "string", "description": "Unique immutable referral code." },
+        "referredByCode": { "type": "string", "description": "Optional referral code entered by user." },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi"], "description": "UI language preference." },
+        "consentAccepted": { "type": "boolean", "description": "Explicit bandwidth sharing & privacy consent." },
+        "consentVersion": { "type": "string", "description": "Version of privacy policy consented to." },
+        "sharingActive": { "type": "boolean", "description": "Whether local monitoring foreground service is active." },
+        "networkLimitMb": { "type": "integer", "description": "Daily user-configured network monitoring cap in MB." },
+        "totalMonitoredBytes": { "type": "integer", "description": "Cumulative real device network bytes monitored via TrafficStats." },
+        "verifiedSharedBytes": { "type": "integer", "description": "Provider/admin-verified billable bytes shared." },
+        "totalEarningsInr": { "type": "number", "description": "Verified lifetime earnings in INR." },
+        "availableBalanceInr": { "type": "number", "description": "Real withdrawable balance in INR." },
+        "pendingBalanceInr": { "type": "number", "description": "Pending unverified balance in INR." },
+        "referralCount": { "type": "integer", "description": "Admin-verified referral count." },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "FLAGGED", "SUSPENDED"], "description": "Account standing." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId", "displayName", "email", "phoneNumber", "phoneVerified",
+        "referralCode", "referredByCode", "preferredLanguage", "consentAccepted",
+        "consentVersion", "sharingActive", "networkLimitMb", "totalMonitoredBytes",
+        "verifiedSharedBytes", "totalEarningsInr", "availableBalanceInr",
+        "pendingBalanceInr", "referralCount", "accountStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "BandwidthSession": {
+      "title": "BandwidthSession",
+      "description": "A real Android TrafficStats measurement session recorded by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "networkType": { "type": "string", "enum": ["WIFI", "CELLULAR", "ETHERNET", "UNKNOWN"] },
+        "measuredBytes": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "dateKey": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["UNVERIFIED_PROVIDER_PENDING", "VERIFIED", "REJECTED"] },
+        "estimatedRatePerGbInr": { "type": "number" },
+        "verifiedEarningsInr": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "networkType", "measuredBytes", "durationSeconds",
+        "dateKey", "monthKey", "verificationStatus", "estimatedRatePerGbInr",
+        "verifiedEarningsInr", "createdAt", "updatedAt"
+      ]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "User withdrawal request strictly backed by real availableBalanceInr.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "amountInr": { "type": "number" },
+        "method": { "type": "string", "enum": ["UPI", "BANK_TRANSFER"] },
+        "destinationMasked": { "type": "string" },
+        "bankIfsc": { "type": "string" },
+        "accountHolderName": { "type": "string" },
+        "transactionId": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING_VERIFICATION", "PROCESSING", "PAID", "REJECTED", "CANCELLED"] },
+        "receiptNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "userEmail", "amountInr", "method", "destinationMasked",
+        "bankIfsc", "accountHolderName", "transactionId", "status",
+        "receiptNote", "createdAt", "updatedAt"
+      ]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Referral attribution record awaiting admin/backend verification.",
+      "type": "object",
+      "properties": {
+        "referrerUserId": { "type": "string" },
+        "referrerCode": { "type": "string" },
+        "referredUserId": { "type": "string" },
+        "referredDisplayName": { "type": "string" },
+        "rewardStatus": { "type": "string", "enum": ["PENDING_VERIFICATION", "VERIFIED", "REJECTED"] },
+        "rewardAmountInr": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referrerUserId", "referrerCode", "referredUserId", "referredDisplayName",
+        "rewardStatus", "rewardAmountInr", "createdAt", "updatedAt"
+      ]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Global marketplace, payment gateway, OTP, and proposed rate configuration managed by admins.",
+      "type": "object",
+      "properties": {
+        "proposedRatePerGbInr": { "type": "number" },
+        "minWithdrawalInr": { "type": "number" },
+        "marketplaceConnected": { "type": "boolean" },
+        "marketplaceProviderName": { "type": "string" },
+        "paymentGatewayConnected": { "type": "boolean" },
+        "paymentGatewayName": { "type": "string" },
+        "smsOtpConnected": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "proposedRatePerGbInr", "minWithdrawalInr", "marketplaceConnected",
+        "marketplaceProviderName", "paymentGatewayConnected", "paymentGatewayName",
+        "smsOtpConnected", "updatedAt"
+      ]
+    },
+    "FraudFlag": {
+      "title": "FraudFlag",
+      "description": "Admin-only fraud or anomaly review record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "reason": { "type": "string" },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "reason", "severity", "resolved", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile and verified balances."
+    },
+    "/users/{userId}/bandwidth_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/BandwidthSession" },
+      "description": "Measured Android TrafficStats network sessions scoped to the user."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequest" },
+      "description": "Withdrawal requests verified against real availableBalanceInr."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Referral attribution records."
+    },
+    "/platform_config/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Global platform configuration (global document)."
+    },
+    "/fraud_flags/{flagId}": {
+      "schema": { "$ref": "#/entities/FraudFlag" },
+      "description": "Admin-only fraud review flags."
+    }
+  }
+}

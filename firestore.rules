@@ -1,0 +1,355 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Hardened Helper Functions ----
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'premchandrag231@gmail.com' &&
+         request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.phoneNumber is string && data.phoneNumber.size() <= 20 &&
+        data.phoneVerified is bool &&
+        data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 16 &&
+        data.referredByCode is string && data.referredByCode.size() <= 16 &&
+        data.preferredLanguage in ['en', 'hi'] &&
+        data.consentAccepted is bool &&
+        data.consentVersion is string && data.consentVersion.size() <= 20 &&
+        data.sharingActive is bool &&
+        data.networkLimitMb is int && data.networkLimitMb >= 100 && data.networkLimitMb <= 102400 &&
+        data.totalMonitoredBytes is int && data.totalMonitoredBytes >= 0 &&
+        data.verifiedSharedBytes is int && data.verifiedSharedBytes >= 0 &&
+        data.totalEarningsInr is number && data.totalEarningsInr >= 0 &&
+        data.availableBalanceInr is number && data.availableBalanceInr >= 0 &&
+        data.pendingBalanceInr is number && data.pendingBalanceInr >= 0 &&
+        data.referralCount is int && data.referralCount >= 0 &&
+        data.accountStatus in ['ACTIVE', 'FLAGGED', 'SUSPENDED'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBandwidthSession(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.networkType in ['WIFI', 'CELLULAR', 'ETHERNET', 'UNKNOWN'] &&
+        data.measuredBytes is int && data.measuredBytes >= 0 &&
+        data.durationSeconds is int && data.durationSeconds >= 0 &&
+        data.dateKey is string && data.dateKey.size() == 10 &&
+        data.monthKey is string && data.monthKey.size() == 7 &&
+        data.verificationStatus in ['UNVERIFIED_PROVIDER_PENDING', 'VERIFIED', 'REJECTED'] &&
+        data.estimatedRatePerGbInr is number && data.estimatedRatePerGbInr >= 0 && data.estimatedRatePerGbInr <= 500 &&
+        data.verifiedEarningsInr is number && data.verifiedEarningsInr >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWithdrawalRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userEmail is string && data.userEmail.size() <= 160 &&
+        data.amountInr is number && data.amountInr >= 25 && data.amountInr <= 100000 &&
+        data.method in ['UPI', 'BANK_TRANSFER'] &&
+        data.destinationMasked is string && data.destinationMasked.size() >= 3 && data.destinationMasked.size() <= 100 &&
+        data.bankIfsc is string && data.bankIfsc.size() <= 20 &&
+        data.accountHolderName is string && data.accountHolderName.size() >= 2 && data.accountHolderName.size() <= 80 &&
+        data.transactionId is string && data.transactionId.size() <= 80 &&
+        data.status in ['PENDING_VERIFICATION', 'PROCESSING', 'PAID', 'REJECTED', 'CANCELLED'] &&
+        data.receiptNote is string && data.receiptNote.size() <= 300 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReferralRecord(data) {
+      return data.referrerUserId is string && data.referrerUserId.size() <= 128 &&
+        data.referrerCode is string && data.referrerCode.size() >= 4 && data.referrerCode.size() <= 16 &&
+        data.referredUserId is string && data.referredUserId.size() >= 1 && data.referredUserId.size() <= 128 &&
+        data.referredDisplayName is string && data.referredDisplayName.size() >= 1 && data.referredDisplayName.size() <= 80 &&
+        data.rewardStatus in ['PENDING_VERIFICATION', 'VERIFIED', 'REJECTED'] &&
+        data.rewardAmountInr is number && data.rewardAmountInr >= 0 && data.rewardAmountInr <= 10000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.proposedRatePerGbInr is number && data.proposedRatePerGbInr >= 1 && data.proposedRatePerGbInr <= 500 &&
+        data.minWithdrawalInr is number && data.minWithdrawalInr >= 1 && data.minWithdrawalInr <= 5000 &&
+        data.marketplaceConnected is bool &&
+        data.marketplaceProviderName is string && data.marketplaceProviderName.size() <= 100 &&
+        data.paymentGatewayConnected is bool &&
+        data.paymentGatewayName is string && data.paymentGatewayName.size() <= 100 &&
+        data.smsOtpConnected is bool &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFraudFlag(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 300 &&
+        data.severity in ['LOW', 'MEDIUM', 'HIGH'] &&
+        data.resolved is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // ---- Admins Registry (Server/Console-managed only) ----
+    match /admins/{adminUid} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // ---- Users (Zero-Trust Balance & Verification Protection) ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'email', 'phoneNumber', 'phoneVerified',
+          'referralCode', 'referredByCode', 'preferredLanguage', 'consentAccepted',
+          'consentVersion', 'sharingActive', 'networkLimitMb', 'totalMonitoredBytes',
+          'verifiedSharedBytes', 'totalEarningsInr', 'availableBalanceInr',
+          'pendingBalanceInr', 'referralCount', 'accountStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'phoneNumber', 'phoneVerified',
+          'referralCode', 'referredByCode', 'preferredLanguage', 'consentAccepted',
+          'consentVersion', 'sharingActive', 'networkLimitMb', 'totalMonitoredBytes',
+          'verifiedSharedBytes', 'totalEarningsInr', 'availableBalanceInr',
+          'pendingBalanceInr', 'referralCount', 'accountStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().userId == request.auth.uid &&
+        incoming().phoneVerified == false &&
+        incoming().verifiedSharedBytes == 0 &&
+        incoming().totalEarningsInr == 0 &&
+        incoming().availableBalanceInr == 0 &&
+        incoming().pendingBalanceInr == 0 &&
+        incoming().referralCount == 0 &&
+        incoming().accountStatus == 'ACTIVE';
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().referralCode == existing().referralCode &&
+        incoming().createdAt == existing().createdAt && (
+          // Action 1: Owner updates safe profile/monitoring/consent fields ONLY (cannot touch balances or verification)
+          (isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'phoneNumber', 'referredByCode', 'preferredLanguage',
+              'consentAccepted', 'consentVersion', 'sharingActive', 'networkLimitMb',
+              'totalMonitoredBytes', 'updatedAt'
+            ]) &&
+            (existing().referredByCode == '' || incoming().referredByCode == existing().referredByCode) &&
+            incoming().totalMonitoredBytes >= existing().totalMonitoredBytes) ||
+          // Action 2: Admin verifies metrics, status, or balances
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'phoneVerified', 'verifiedSharedBytes', 'totalEarningsInr',
+              'availableBalanceInr', 'pendingBalanceInr', 'referralCount',
+              'accountStatus', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // ---- User-scoped Measured Bandwidth Sessions ----
+      match /bandwidth_sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(sessionId) &&
+          isValidBandwidthSession(incoming()) &&
+          incoming().keys().hasAll([
+            'userId', 'networkType', 'measuredBytes', 'durationSeconds',
+            'dateKey', 'monthKey', 'verificationStatus', 'estimatedRatePerGbInr',
+            'verifiedEarningsInr', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'networkType', 'measuredBytes', 'durationSeconds',
+            'dateKey', 'monthKey', 'verificationStatus', 'estimatedRatePerGbInr',
+            'verifiedEarningsInr', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          incoming().verificationStatus == 'UNVERIFIED_PROVIDER_PENDING' &&
+          incoming().verifiedEarningsInr == 0;
+
+        allow update: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(sessionId) &&
+          isValidBandwidthSession(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().dateKey == existing().dateKey &&
+          incoming().monthKey == existing().monthKey &&
+          incoming().createdAt == existing().createdAt && (
+            // Owner updates live telemetry while unverified
+            (isOwner(userId) &&
+              existing().verificationStatus == 'UNVERIFIED_PROVIDER_PENDING' &&
+              incoming().measuredBytes >= existing().measuredBytes &&
+              incoming().durationSeconds >= existing().durationSeconds &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'networkType', 'measuredBytes', 'durationSeconds', 'updatedAt'
+              ])) ||
+            // Admin verifies/rejects session
+            (isAdmin() &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'verificationStatus', 'verifiedEarningsInr', 'updatedAt'
+              ]))
+          );
+
+        allow delete: if isValidId(userId) && isValidId(sessionId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // ---- Withdrawals (Backed by REAL availableBalanceInr on server!) ----
+    match /withdrawals/{withdrawalId} {
+      allow get: if isValidId(withdrawalId) && (
+        (isSignedIn() && existing().userId == request.auth.uid) || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(withdrawalId) &&
+        isValidWithdrawalRequest(incoming()) &&
+        incoming().keys().hasAll([
+          'userId', 'userEmail', 'amountInr', 'method', 'destinationMasked',
+          'bankIfsc', 'accountHolderName', 'transactionId', 'status',
+          'receiptNote', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'userEmail', 'amountInr', 'method', 'destinationMasked',
+          'bankIfsc', 'accountHolderName', 'transactionId', 'status',
+          'receiptNote', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING_VERIFICATION' &&
+        incoming().transactionId == '' &&
+        incoming().receiptNote == '' &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        incoming().amountInr <= get(/databases/$(database)/documents/users/$(request.auth.uid)).data.availableBalanceInr;
+
+      allow update: if isSignedIn() &&
+        isValidId(withdrawalId) &&
+        isValidWithdrawalRequest(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().amountInr == existing().amountInr &&
+        incoming().method == existing().method &&
+        incoming().destinationMasked == existing().destinationMasked &&
+        incoming().createdAt == existing().createdAt && (
+          // Owner can only cancel a still-pending withdrawal
+          (existing().userId == request.auth.uid &&
+            existing().status == 'PENDING_VERIFICATION' &&
+            incoming().status == 'CANCELLED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Admin processes payment status & transaction receipt
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'transactionId', 'receiptNote', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isAdmin() && isValidId(withdrawalId);
+    }
+
+    // ---- Referrals ----
+    match /referrals/{referralId} {
+      allow get: if isValidId(referralId) && (
+        (isSignedIn() && (existing().referredUserId == request.auth.uid || existing().referrerUserId == request.auth.uid)) ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().referredUserId == request.auth.uid ||
+        existing().referrerUserId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(referralId) &&
+        isValidReferralRecord(incoming()) &&
+        incoming().keys().hasAll([
+          'referrerUserId', 'referrerCode', 'referredUserId', 'referredDisplayName',
+          'rewardStatus', 'rewardAmountInr', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'referrerUserId', 'referrerCode', 'referredUserId', 'referredDisplayName',
+          'rewardStatus', 'rewardAmountInr', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().referredUserId == request.auth.uid &&
+        incoming().rewardStatus == 'PENDING_VERIFICATION' &&
+        incoming().rewardAmountInr == 0;
+
+      allow update: if isAdmin() &&
+        isValidId(referralId) &&
+        isValidReferralRecord(incoming()) &&
+        incoming().referredUserId == existing().referredUserId &&
+        incoming().referrerCode == existing().referrerCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'referrerUserId', 'rewardStatus', 'rewardAmountInr', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(referralId);
+    }
+
+    // ---- Platform Config ----
+    match /platform_config/{configId} {
+      allow get: if isValidId(configId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() &&
+        isValidId(configId) &&
+        isValidPlatformConfig(incoming()) &&
+        incoming().keys().hasAll([
+          'proposedRatePerGbInr', 'minWithdrawalInr', 'marketplaceConnected',
+          'marketplaceProviderName', 'paymentGatewayConnected', 'paymentGatewayName',
+          'smsOtpConnected', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'proposedRatePerGbInr', 'minWithdrawalInr', 'marketplaceConnected',
+          'marketplaceProviderName', 'paymentGatewayConnected', 'paymentGatewayName',
+          'smsOtpConnected', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // ---- Fraud Flags (Admin Only) ----
+    match /fraud_flags/{flagId} {
+      allow get: if isValidId(flagId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(flagId) &&
+        isValidFraudFlag(incoming()) &&
+        incoming().keys().hasAll(['userId', 'reason', 'severity', 'resolved', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'reason', 'severity', 'resolved', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() &&
+        isValidId(flagId) &&
+        isValidFraudFlag(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['reason', 'severity', 'resolved', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(flagId);
+    }
+  }
+}
